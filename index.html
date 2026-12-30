@@ -29,11 +29,12 @@ details,aside,figure{font-size:14px;margin:0}figure{text-align:center;padding-bo
 &lt;p&gt;Defina seu limite e gere combinações diferentes de seis dezenas para o mesmo sorteio.&lt;/p&gt;&lt;/header&gt;&lt;section id=&quot;recent&quot;&gt;
 &lt;b style=&quot;letter-spacing:1px;font-size:13px&quot;&gt;ÚLTIMOS 50 CONCURSOS&lt;/b&gt;
 &lt;h2 id=&quot;next&quot;&gt;&lt;/h2&gt;
-&lt;article id=&quot;pick&quot;&gt;&lt;/article&gt;
+&lt;button id=&quot;analyse&quot;&gt;Analisar histórico&lt;/button&gt;
+&lt;div id=&quot;choices&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
 &lt;p id=&quot;windowInfo&quot;&gt;&lt;/p&gt;
-&lt;p&gt;Selecionamos as dezenas mais frequentes. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.&lt;/p&gt;
+&lt;p&gt;O botão mostra os três jogos distintos com maior soma de frequências nos últimos 50 concursos. A pontuação mede aparições passadas. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.&lt;/p&gt;
 &lt;details style=&quot;margin:14px 0&quot;&gt;&lt;summary&gt;Ver frequência e concursos usados&lt;/summary&gt;
-&lt;p&gt;Dezena × aparições em 50 sorteios. As selecionadas aparecem em negrito.&lt;/p&gt;
+&lt;p&gt;Dezena × aparições em 50 sorteios. As dezenas do primeiro jogo aparecem em negrito.&lt;/p&gt;
 &lt;div id=&quot;counts&quot; style=&quot;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px&quot;&gt;&lt;/div&gt;
 &lt;div id=&quot;draws&quot; style=&quot;max-height:220px;overflow:auto&quot;&gt;&lt;/div&gt;&lt;/details&gt;
 &lt;button id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;&lt;aside id=&quot;notice&quot; role=&quot;status&quot;&gt;Dados salvos no arquivo. Atualize antes de usar.&lt;/aside&gt;
@@ -56,9 +57,23 @@ function show(data){
   }
  })
  rank.sort((a,b)=&gt;b.count-a.count||a.last-b.last||a.n-b.n)
- const pick=rank.slice(0,size).map(x=&gt;x.n).sort((a,b)=&gt;a-b)
- el(&#x27;next&#x27;).textContent=&#x27;Sugestão para o concurso &#x27;+(end+1)
- el(&#x27;pick&#x27;).innerHTML=pick.map(n=&gt;&#x27;&lt;span&gt;&#x27;+fmt(n)+&#x27;&lt;/span&gt;&#x27;).join(&#x27;&#x27;)
+
+ el(&#x27;next&#x27;).textContent=&#x27;3 sugestões para o concurso &#x27;+(end+1)
+ el(&#x27;choices&#x27;).replaceChildren()
+ el(&#x27;analyse&#x27;).onclick=()=&gt;{
+  // Keep the three best subsets for each length as each number is processed.
+  const best=Array.from({length:size+1},()=&gt;[])
+  best[0]=[{score:0,nums:[]}]
+  for(const {n,count} of rank){
+   for(let k=size;k&gt;0;k--){
+    const more=best[k-1].map(x=&gt;({score:x.score+count,nums:[...x.nums,n]}))
+    best[k]=best[k].concat(more).sort((a,b)=&gt;b.score-a.score).slice(0,3)
+   }
+  }
+  el(&#x27;choices&#x27;).innerHTML=best[size].map(({score,nums},i)=&gt;
+   `&lt;figure style=&quot;margin-top:14px&quot;&gt;&lt;strong&gt;Jogo ${i+1} · ${score} aparições somadas&lt;/strong&gt;&lt;article&gt;${nums.sort((a,b)=&gt;a-b).map(n=&gt;&#x27;&lt;span&gt;&#x27;+fmt(n)+&#x27;&lt;/span&gt;&#x27;).join(&#x27;&#x27;)}&lt;/article&gt;&lt;/figure&gt;`
+  ).join(&#x27;&#x27;)+&#x27;&lt;aside&gt;Os jogos podem compartilhar várias dezenas. Repetir a análise com os mesmos dados mantém as sugestões. Estes jogos ficam fora do orçamento do gerador abaixo.&lt;/aside&gt;&#x27;
+ }
  el(&#x27;windowInfo&#x27;).textContent=&#x27;Concursos &#x27;+(end-49)+&#x27; a &#x27;+end+&#x27; · &#x27;+data[49][1]+&#x27; a &#x27;+date
  el(&#x27;counts&#x27;).innerHTML=rank.map(({n,count},i)=&gt;&#x27;&lt;div style=&quot;font-weight:&#x27;+(i&lt;size?750:400)+&#x27;&quot;&gt;&#x27;+fmt(n)+&#x27; × &#x27;+count+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)
  el(&#x27;draws&#x27;).innerHTML=data.map(([id,d,a])=&gt;&#x27;&lt;p&gt;&lt;a target=&quot;_blank&quot; rel=&quot;noopener&quot; href=&quot;&#x27;+api+&#x27;/&#x27;+id+&#x27;&quot;&gt;&#x27;+id+&#x27;&lt;/a&gt; · &#x27;+d+&#x27; · &#x27;+a.map(fmt).join(&#x27; &#x27;)+&#x27;&lt;/p&gt;&#x27;).join(&#x27;&#x27;)
@@ -84,7 +99,7 @@ el(&#x27;renew&#x27;).onclick=async()=&gt;{
    fresh.push(rows.find(r=&gt;r[0]===id)||await read(id))
   }
   show(fresh)
-  status.textContent=&#x27;Sugestão atualizada nesta sessão. O estudo histórico permanece fixo.&#x27;
+  status.textContent=&#x27;Base atualizada nesta sessão. Clique em Analisar histórico. O estudo histórico permanece fixo.&#x27;
  }catch{status.textContent=&#x27;Não foi possível atualizar. Mantivemos o período indicado acima.&#x27;}
  finally{el(&#x27;renew&#x27;).disabled=false}
 }
@@ -243,11 +258,12 @@ article{display:grid;grid-template-columns:repeat(5,auto);gap:6px}header{backgro
 &lt;p&gt;Defina seu limite e gere combinações diferentes de quinze dezenas para o mesmo sorteio.&lt;/p&gt;&lt;/header&gt;&lt;section id=&quot;recent&quot;&gt;
 &lt;b style=&quot;letter-spacing:1px;font-size:13px&quot;&gt;ÚLTIMOS 50 CONCURSOS&lt;/b&gt;
 &lt;h2 id=&quot;next&quot;&gt;&lt;/h2&gt;
-&lt;article id=&quot;pick&quot;&gt;&lt;/article&gt;
+&lt;button id=&quot;analyse&quot;&gt;Analisar histórico&lt;/button&gt;
+&lt;div id=&quot;choices&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
 &lt;p id=&quot;windowInfo&quot;&gt;&lt;/p&gt;
-&lt;p&gt;Selecionamos as dezenas mais frequentes. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.&lt;/p&gt;
+&lt;p&gt;O botão mostra os três jogos distintos com maior soma de frequências nos últimos 50 concursos. A pontuação mede aparições passadas. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.&lt;/p&gt;
 &lt;details style=&quot;margin:14px 0&quot;&gt;&lt;summary&gt;Ver frequência e concursos usados&lt;/summary&gt;
-&lt;p&gt;Dezena × aparições em 50 sorteios. As selecionadas aparecem em negrito.&lt;/p&gt;
+&lt;p&gt;Dezena × aparições em 50 sorteios. As dezenas do primeiro jogo aparecem em negrito.&lt;/p&gt;
 &lt;div id=&quot;counts&quot; style=&quot;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px&quot;&gt;&lt;/div&gt;
 &lt;div id=&quot;draws&quot; style=&quot;max-height:220px;overflow:auto&quot;&gt;&lt;/div&gt;&lt;/details&gt;
 &lt;button id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;&lt;aside id=&quot;notice&quot; role=&quot;status&quot;&gt;Dados salvos no arquivo. Atualize antes de usar.&lt;/aside&gt;
@@ -270,9 +286,23 @@ function show(data){
   }
  })
  rank.sort((a,b)=&gt;b.count-a.count||a.last-b.last||a.n-b.n)
- const pick=rank.slice(0,size).map(x=&gt;x.n).sort((a,b)=&gt;a-b)
- el(&#x27;next&#x27;).textContent=&#x27;Sugestão para o concurso &#x27;+(end+1)
- el(&#x27;pick&#x27;).innerHTML=pick.map(n=&gt;&#x27;&lt;span&gt;&#x27;+fmt(n)+&#x27;&lt;/span&gt;&#x27;).join(&#x27;&#x27;)
+
+ el(&#x27;next&#x27;).textContent=&#x27;3 sugestões para o concurso &#x27;+(end+1)
+ el(&#x27;choices&#x27;).replaceChildren()
+ el(&#x27;analyse&#x27;).onclick=()=&gt;{
+  // Keep the three best subsets for each length as each number is processed.
+  const best=Array.from({length:size+1},()=&gt;[])
+  best[0]=[{score:0,nums:[]}]
+  for(const {n,count} of rank){
+   for(let k=size;k&gt;0;k--){
+    const more=best[k-1].map(x=&gt;({score:x.score+count,nums:[...x.nums,n]}))
+    best[k]=best[k].concat(more).sort((a,b)=&gt;b.score-a.score).slice(0,3)
+   }
+  }
+  el(&#x27;choices&#x27;).innerHTML=best[size].map(({score,nums},i)=&gt;
+   `&lt;figure style=&quot;margin-top:14px&quot;&gt;&lt;strong&gt;Jogo ${i+1} · ${score} aparições somadas&lt;/strong&gt;&lt;article&gt;${nums.sort((a,b)=&gt;a-b).map(n=&gt;&#x27;&lt;span&gt;&#x27;+fmt(n)+&#x27;&lt;/span&gt;&#x27;).join(&#x27;&#x27;)}&lt;/article&gt;&lt;/figure&gt;`
+  ).join(&#x27;&#x27;)+&#x27;&lt;aside&gt;Os jogos podem compartilhar várias dezenas. Repetir a análise com os mesmos dados mantém as sugestões. Estes jogos ficam fora do orçamento do gerador abaixo.&lt;/aside&gt;&#x27;
+ }
  el(&#x27;windowInfo&#x27;).textContent=&#x27;Concursos &#x27;+(end-49)+&#x27; a &#x27;+end+&#x27; · &#x27;+data[49][1]+&#x27; a &#x27;+date
  el(&#x27;counts&#x27;).innerHTML=rank.map(({n,count},i)=&gt;&#x27;&lt;div style=&quot;font-weight:&#x27;+(i&lt;size?750:400)+&#x27;&quot;&gt;&#x27;+fmt(n)+&#x27; × &#x27;+count+&#x27;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)
  el(&#x27;draws&#x27;).innerHTML=data.map(([id,d,a])=&gt;&#x27;&lt;p&gt;&lt;a target=&quot;_blank&quot; rel=&quot;noopener&quot; href=&quot;&#x27;+api+&#x27;/&#x27;+id+&#x27;&quot;&gt;&#x27;+id+&#x27;&lt;/a&gt; · &#x27;+d+&#x27; · &#x27;+a.map(fmt).join(&#x27; &#x27;)+&#x27;&lt;/p&gt;&#x27;).join(&#x27;&#x27;)
@@ -298,7 +328,7 @@ el(&#x27;renew&#x27;).onclick=async()=&gt;{
    fresh.push(rows.find(r=&gt;r[0]===id)||await read(id))
   }
   show(fresh)
-  status.textContent=&#x27;Sugestão atualizada nesta sessão. O estudo histórico permanece fixo.&#x27;
+  status.textContent=&#x27;Base atualizada nesta sessão. Clique em Analisar histórico. O estudo histórico permanece fixo.&#x27;
  }catch{status.textContent=&#x27;Não foi possível atualizar. Mantivemos o período indicado acima.&#x27;}
  finally{el(&#x27;renew&#x27;).disabled=false}
 }

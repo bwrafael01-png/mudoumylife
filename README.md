@@ -36,4 +36,4 @@ Para reproduzir, use Python com NumPy 2 e SciPy. Execute `python analise.py` e d
 
 ## Sugestão recente
 
-Cada aba seleciona as dezenas mais frequentes dos últimos 50 concursos, com desempate por aparição mais recente e menor número. O botão consulta a API da Caixa e atualiza somente essa janela durante a sessão. Se o navegador bloquear a consulta, o período exibido permanece válido apenas para o concurso indicado. O cálculo é independente dos filtros dos concursos especiais.
+Cada aba oferece o botão Analisar histórico para obter os três jogos distintos com maior soma das frequências dos últimos 50 concursos, com desempate por aparição mais recente e menor número. O botão consulta a API da Caixa e atualiza somente essa janela durante a sessão. Se o navegador bloquear a consulta, o período exibido permanece válido apenas para o concurso indicado. O cálculo é independente dos filtros dos concursos especiais.
