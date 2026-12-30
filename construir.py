@@ -38,10 +38,11 @@ iframe{border:0;width:100%;flex:1;min-height:0}</style>
 for name,src in [('Mega-Sena',mega),('Lotofácil',lf)]:
  page+=f'<iframe title="{name}" {"hidden" if name=="Lotofácil" else ""} srcdoc="{html.escape(src)}"></iframe>'
 page+='''<script>
-const tabs=document.querySelectorAll('button'),views=document.querySelectorAll('iframe')
+const tabs=document.querySelectorAll('nav button'),views=document.querySelectorAll('iframe')
 tabs.forEach((tab,i)=>tab.onclick=()=>tabs.forEach((b,j)=>{
  b.setAttribute('aria-pressed',String(i===j))
  views[j].hidden=i!==j
 }))
 </script></html>'''
+page=page.replace('<nav aria-label',read('pwa.html')+'<nav aria-label',1)
 Path('index.html').write_text(page)

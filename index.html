@@ -4,6 +4,48 @@ nav{display:flex;gap:6px;width:min(92%,690px);margin:12px auto}
 button{flex:1;border:0;border-radius:14px;padding:14px 4px;font: bold 16px system-ui;background:white;color:#324a45;cursor:pointer}
 button[aria-pressed=true]{background:#096248;color:white}button+button[aria-pressed=true]{background:#722386}
 iframe{border:0;width:100%;flex:1;min-height:0}</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<meta name="theme-color" content="#073f36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meus Jogos">
+<style>
+#bar{display:flex;align-items:center;justify-content:space-between;padding:6px 4%;background:#073f36;color:white;font:13px system-ui;gap:8px}
+#bar button{flex:none;font-size:14px;padding:9px 13px;background:#d3f589}
+dialog{max-width:min(380px,80%);border:0;border-radius:18px;color:#073f36;font:16px/1.5 system-ui}
+dialog::backdrop{background:#04282399}
+dialog button{background:#073f36;color:white;width:100%}
+</style>
+<div id="bar"><span id="offline" role="status">Preparando acesso offline…</span><button id="install">Instalar app</button></div>
+<dialog id="help"><strong>Instalar Meus Jogos</strong>
+<p>No iPhone ou iPad, abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p>
+<p>No Android ou computador, abra o menu do Chrome ou Edge e procure “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
+<form method="dialog"><button>Fechar</button></form></dialog>
+<script>
+const installBtn=document.querySelector('#install'),message=document.querySelector('#offline')
+let promptEvent
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)installBtn.hidden=true
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e})
+window.addEventListener('appinstalled',()=>installBtn.hidden=true)
+installBtn.onclick=async()=>{
+ if(!promptEvent)return document.querySelector('#help').showModal()
+ const event=promptEvent
+ promptEvent=null
+ await event.prompt()
+}
+if(location.protocol==='file:'){
+ message.textContent='Abra pelo site HTTPS para instalar.'
+ installBtn.hidden=true
+}else if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+  const status=()=>message.textContent=navigator.onLine?'✓ Disponível offline':'Sem conexão · usando dados salvos'
+  status()
+  window.addEventListener('online',status)
+  window.addEventListener('offline',status)
+ }).catch(()=>message.textContent='Acesso offline indisponível')
+}else message.textContent='Acesso offline indisponível'
+</script>
 <nav aria-label="Escolha o jogo"><button aria-pressed="true">Mega-Sena</button><button aria-pressed="false">Lotofácil</button></nav><iframe title="Mega-Sena"  srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;pt-BR&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;Mega da Virada • Planejador&lt;/title&gt;
 &lt;style&gt;
@@ -598,7 +640,7 @@ form.onsubmit=e=&gt;{
 update()
 &lt;/script&gt;&lt;/html&gt;
 "></iframe><script>
-const tabs=document.querySelectorAll('button'),views=document.querySelectorAll('iframe')
+const tabs=document.querySelectorAll('nav button'),views=document.querySelectorAll('iframe')
 tabs.forEach((tab,i)=>tab.onclick=()=>tabs.forEach((b,j)=>{
  b.setAttribute('aria-pressed',String(i===j))
  views[j].hidden=i!==j

@@ -39,3 +39,7 @@ Para reproduzir, use Python com NumPy 2 e SciPy. Execute `python analise.py` e d
 Cada aba calcula cinco jogos distintos ao abrir. A seleção classifica dez métodos pela média de acertos desde o concurso 501 até o início da validação, excluindo os últimos 500 sorteios. A validação usa os 500 finais com atualização cronológica. Em cada etapa, apenas concursos anteriores entram nas previsões. A comparação aleatória usa uma semente fixa. Cada jogo indica a estratégia usada. A classificação histórica não altera a chance matemática.
 
 Ao abrir, as duas abas consultam a Caixa automaticamente. O botão permite repetir a consulta. Os concursos novos e a última verificação bem-sucedida ficam no armazenamento local do navegador, por modalidade. Se a consulta falhar, o programa mantém os dados disponíveis. Limpar os dados do site, trocar de navegador ou mover o arquivo pode remover o acesso ao histórico salvo. O estudo geral continua fixo. Para reconstruir o arquivo offline execute python construir.py.
+
+## Instalar Meus Jogos
+
+Hospede index.html, sw.js, manifest.webmanifest e os três PNGs juntos em uma pasta HTTPS. Acesse a pasta pelo navegador, aguarde “Disponível offline” e toque em Instalar app. No Safari do iPhone use Compartilhar e Adicionar à Tela de Início. A abertura direta do arquivo HTML não instala o PWA. A consulta à Caixa exige internet. Se apagar os dados do navegador, visite novamente o site online antes de usar offline.
