@@ -1,0 +1,66 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mega da Virada • Planejador</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4ef;color:#113c34;font:16px/1.5 system-ui}main{max-width:720px;margin:5vh auto;padding:14px}
+header,section{padding:clamp(16px,4vw,32px);border-radius:22px;background:white;margin-bottom:16px}
+header{background:radial-gradient(circle at 98% 0,#217960,transparent 55%),#073f36;color:white}
+small{letter-spacing:2px;color:#dbf99a;font-weight:bold}h1{margin:6px 0;font-size:clamp(27px,6vw,44px)}p{margin:6px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-weight:600;font-size:14px;min-width:0}
+input,button{width:100%;padding:12px;font:inherit;border:1px solid #bdd1c7;border-radius:11px}input{margin-top:6px;font-size:18px}
+button{background:#096248;color:white;font-weight:bold;cursor:pointer;border:none}button:hover{background:#064333}
+#info,form button{grid-column:1/-1}#info{background:#edf6de;padding:14px;border-radius:12px}b{display:block;font-size:19px}
+article{display:flex;align-items:center;justify-content:space-evenly;border-top:1px dashed #bed2cb;padding:12px 0}
+span{display:grid;place-items:center;border-radius:50%;width:clamp(31px,9vw,46px);aspect-ratio:1;background:#daf3dc;font-weight:bold}
+footer{font-size:14px;color:#45635b;padding:0 10px}h2{margin:0 0 14px}
+</style>
+<main><header><small>✦ &nbsp; PLANEJADOR DE JOGOS</small><h1>Mega da Virada</h1>
+<p>Defina seu limite e gere combinações diferentes de seis dezenas para o mesmo sorteio.</p></header>
+<section><form>
+<label>Limite (R$)<input id="budget" inputmode="decimal" value="6,00"></label>
+<label>Preço por jogo (R$)<input id="price" inputmode="decimal" value="6,00"></label>
+<div id="info" aria-live="polite"></div><button>Gerar jogos</button></form></section>
+<section id="results" hidden><h2>Seus jogos</h2><div id="games"></div><button id="save">Baixar lista em TXT</button></section>
+<footer><p>Confira o preço na Caixa. Cada combinação tem chance de 1 em 50.063.860. Repetir o mesmo jogo no concurso não aumenta a chance de acertar a sena.</p>
+<p>O simulador não registra apostas. Apenas para maiores de 18 anos. Jogue com responsabilidade.</p></footer></main>
+<script>
+const get=id=>document.getElementById(id),form=document.querySelector('form')
+function cents(id){
+ const s=get(id).value.trim()
+ return /^\d{1,8}([.,]\d{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):0
+}
+const money=v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+function update(){
+ get('results').hidden=true
+ const budget=cents('budget'),price=cents('price'),n=Math.floor(budget/price)
+ const error=!budget||!price?'Informe valores positivos, como 6,00.':!n?'O limite não cobre um jogo.':n>10000?'O simulador aceita até 10.000 jogos por lista.':''
+ form.querySelector('button').disabled=!!error
+ get('info').innerHTML=error||`<b>${n===1?'1 jogo':n+' jogos'} · ${money(n*price)}</b>Sobra de ${money(budget-n*price)}<br>Chance de sena ≈ 1 em ${Math.round(50063860/n).toLocaleString('pt-BR')}`
+ return error?0:n
+}
+function draw(){
+ const numbers=new Set(),buf=new Uint32Array(1)
+ while(numbers.size<6){
+ const x=crypto.getRandomValues(buf)[0]
+ if(x<4294967280)numbers.add(x%60+1)
+ }
+ return [...numbers].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(' ')
+}
+form.oninput=update
+form.onsubmit=e=>{
+ e.preventDefault()
+ const n=update(),rows=new Set()
+ if(!n)return
+ while(rows.size<n)rows.add(draw())
+ const list=[...rows]
+ get('games').innerHTML=list.map(row=>'<article><span>'+row.split(' ').join('</span><span>')+'</span></article>').join('')
+ get('results').hidden=false
+ get('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([list.join('\r\n')],{type:'text/plain'}))
+ a.download='meus-jogos.txt'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+}
+update()
+</script></html>
