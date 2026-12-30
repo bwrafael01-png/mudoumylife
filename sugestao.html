@@ -1,15 +1,19 @@
 <section id="recent">
-<b style="letter-spacing:1px;font-size:13px">ÚLTIMOS 50 CONCURSOS</b>
+<b style="font-size:13px;letter-spacing:1px">ANÁLISE DE 10 ESTRATÉGIAS</b>
 <h2 id="next"></h2>
+<aside id="windowInfo"></aside>
+<p>Cinco jogos distintos, um por estratégia. Todas as combinações simples têm a mesma chance em um sorteio justo.</p>
 <button id="analyse">Analisar histórico</button>
 <div id="choices" aria-live="polite"></div>
-<p id="windowInfo"></p>
-<p>O botão mostra os três jogos distintos com maior soma de frequências nos últimos 50 concursos. A pontuação mede aparições passadas. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.</p>
-<details style="margin:14px 0"><summary>Ver frequência e concursos usados</summary>
-<p>Dezena × aparições em 50 sorteios. As dezenas do primeiro jogo aparecem em negrito.</p>
-<div id="counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px"></div>
-<div id="draws" style="max-height:220px;overflow:auto"></div></details>
-<button id="renew">Atualizar pela Caixa</button><aside id="notice" role="status">Dados salvos no arquivo. Atualize antes de usar.</aside>
+<details style="margin:14px 0"><summary>Comparar estratégias e conferir acertos</summary>
+<p id="period"></p>
+<p>Ordenamos pela média de dezenas acertadas na seleção. Os 500 concursos finais ficam separados para validação. Cada previsão usa apenas resultados anteriores. Em caso de empate entre dezenas, entra a menor.</p>
+<p>Se duas estratégias sugerem o mesmo jogo, usamos a próxima estratégia distinta. Se necessário, completamos com variações da primeira.</p>
+<div id="metrics"></div>
+<p>A média combinada atribui o mesmo peso às taxas de cada período e do histórico completo. Transições contam quais dezenas saíram depois das dezenas do concurso anterior. Atraso prioriza as ausentes há mais tempo. O resultado aleatório usa uma simulação com semente fixa.</p>
+</details>
+<details><summary>Consultar os últimos 50 concursos</summary><div id="draws" style="max-height:220px;overflow:auto"></div></details>
+<button style="margin-top:12px" id="renew">Atualizar pela Caixa</button><aside id="notice" role="status">Base salva no arquivo. Confira o concurso antes de usar.</aside>
 </section>
 <script>
 (()=>{
@@ -20,37 +24,75 @@ const fmt=n=>String(n).padStart(2,'0')
 let rows=initial
 function show(data){
  const [end,date]=data[0]
- const rank=Array.from({length:max},(_,i)=>({n:i+1,count:0,last:50}))
- data.forEach(([id,d,nums],i)=>{
-  if(id!==end-i||nums.length!==size||new Set(nums).size!==size)throw Error()
-  for(const n of nums){
-   rank[n-1].count++
-   rank[n-1].last=Math.min(rank[n-1].last,i)
-  }
+ data.forEach(([id,d,a],i)=>{
+  if(id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=>!Number.isInteger(n)||n<1||n>max))throw Error()
  })
- rank.sort((a,b)=>b.count-a.count||a.last-b.last||a.n-b.n)
-
- el('next').textContent='3 sugestões para o concurso '+(end+1)
- el('choices').replaceChildren()
- el('analyse').onclick=()=>{
-  // Keep the three best subsets for each length as each number is processed.
-  const best=Array.from({length:size+1},()=>[])
-  best[0]=[{score:0,nums:[]}]
-  for(const {n,count} of rank){
-   for(let k=size;k>0;k--){
-    const more=best[k-1].map(x=>({score:x.score+count,nums:[...x.nums,n]}))
-    best[k]=best[k].concat(more).sort((a,b)=>b.score-a.score).slice(0,3)
-   }
-  }
-  el('choices').innerHTML=best[size].map(({score,nums},i)=>
-   `<figure style="margin-top:14px"><strong>Jogo ${i+1} · ${score} aparições somadas</strong><article>${nums.sort((a,b)=>a-b).map(n=>'<span>'+fmt(n)+'</span>').join('')}</article></figure>`
-  ).join('')+'<aside>Os jogos podem compartilhar várias dezenas. Repetir a análise com os mesmos dados mantém as sugestões. Estes jogos ficam fora do orçamento do gerador abaixo.</aside>'
- }
- el('windowInfo').textContent='Concursos '+(end-49)+' a '+end+' · '+data[49][1]+' a '+date
- el('counts').innerHTML=rank.map(({n,count},i)=>'<div style="font-weight:'+(i<size?750:400)+'">'+fmt(n)+' × '+count+'</div>').join('')
- el('draws').innerHTML=data.map(([id,d,a])=>'<p><a target="_blank" rel="noopener" href="'+api+'/'+id+'">'+id+'</a> · '+d+' · '+a.map(fmt).join(' ')+'</p>').join('')
  rows=data
+ el('next').textContent='5 jogos para o concurso '+(end+1)
+ el('windowInfo').textContent='Base de '+end+' concursos até '+date
+ el('draws').innerHTML=data.slice(0,50).map(([id,d,a])=>'<p><a target="_blank" rel="noopener" href="'+api+'/'+id+'">'+id+'</a> · '+d+' · '+a.map(fmt).join(' ')+'</p>').join('')
+ analyse()
 }
+function analyse(){
+ const draws=rows.map(r=>r[2]).reverse(), N=draws.length, cut=N-500
+ const windows=[10,25,50,100,200,500,Infinity]
+ const nums=Array.from({length:max},(_,i)=>i+1)
+ const zero=()=>Array(max+1).fill(0)
+ const freq=windows.map(zero),last=zero(),pairs=Array.from({length:max+1},zero)
+ const models=[...windows.slice(0,-1).map(w=>'Últimos '+w),'Histórico completo','Média combinada','Atraso','Transições','Aleatório'].map(name=>({name,train:0,test:0,hits:Array(size+1).fill(0)}))
+ let seed=531
+ function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+ for(let t=0;t<=N;t++){
+  if(t){
+   const prev=draws[t-1]
+   for(const n of prev){
+    last[n]=t
+    if(t>1)for(const p of draws[t-2])pairs[p][n]++
+   }
+   windows.forEach((w,i)=>{
+    for(const n of prev)freq[i][n]++
+    if(t>w)for(const n of draws[t-w-1])freq[i][n]--
+   })
+  }
+  if(t<500)continue
+  const mix=zero(),gap=zero(),markov=zero(),rnd=zero()
+  for(const n of nums){
+   windows.forEach((w,i)=>mix[n]+=freq[i][n]/Math.min(w,t))
+   gap[n]=t-last[n]
+   for(const p of draws[t-1])markov[n]+=pairs[p][n]
+   rnd[n]=random()
+  }
+  const scores=[...freq,mix,gap,markov,rnd]
+  const actual=new Set(draws[t])
+  models.forEach((m,i)=>{
+   const s=scores[i],rank=nums.slice().sort((a,b)=>s[b]-s[a]||a-b)
+   if(t===N){m.rank=rank;return}
+   const v=rank.slice(0,size).filter(x=>actual.has(x)).length
+   if(t<cut)m.train+=v
+   else{m.test+=v;m.hits[v]++}
+  })
+ }
+ const baseline=models.pop()
+ models.sort((a,b)=>b.train-a.train)
+ const picks=new Map()
+ function add(a,label){
+  const key=a.sort((a,b)=>a-b).map(fmt).join(' ')
+  if(!picks.has(key)&&picks.size<5)picks.set(key,label)
+ }
+ for(const m of models)add(m.rank.slice(0,size),m.name)
+ const first=models[0].rank
+ for(let j=size;picks.size<5;j++)add([...first.slice(0,size-1),first[j]],'Variação · '+models[0].name)
+ el('choices').innerHTML=Array.from(picks,([key,label],i)=>`<figure style="margin-top:14px"><strong>Jogo ${i+1} · ${label}</strong><article><span>${key.split(' ').join('</span><span>')}</span></article></figure>`).join('')+'<button id="save5">Baixar os 5 jogos</button><aside>Lista independente do orçamento do gerador abaixo.</aside>'
+ el('save5').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([[...picks.keys()].join('\r\n')],{type:'text/plain'}))
+  a.download=game+'-'+(N+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ el('period').textContent='Seleção do concurso 501 ao '+cut+' · Validação de '+(cut+1)+' a '+N+'. Média esperada ao acaso: '+(size*size/max).toLocaleString('pt-BR')+'.'
+ const dec=x=>x.toFixed(3).replace('.',',')
+ el('metrics').innerHTML=[...models,baseline].map(m=>`<div style="border-top:1px solid #ccc;padding:9px 0"><strong>${m.name}</strong><br>Seleção ${dec(m.train/(cut-500))} · Validação ${dec(m.test/500)}<br>${m.hits.map((v,i)=>i>=(size===6?4:11)?i+' acertos: '+v:'').filter(Boolean).join(' · ')}</div>`).join('')
+}
+el('analyse').onclick=analyse
 show(rows)
 async function read(id){
  const response=await fetch(api+(id?'/'+id:''),{cache:'no-store',signal:AbortSignal.timeout(10000)})
@@ -66,12 +108,12 @@ el('renew').onclick=async()=>{
   const latest=await read()
   if(latest[0]<rows[0][0])throw Error()
   const fresh=[latest]
-  for(let i=1;i<50;i++){
+  for(let i=1;i<latest[0];i++){
    const id=latest[0]-i
-   fresh.push(rows.find(r=>r[0]===id)||await read(id))
+   fresh.push(rows[rows[0][0]-id]||await read(id))
   }
   show(fresh)
-  status.textContent='Base atualizada nesta sessão. Clique em Analisar histórico. O estudo histórico permanece fixo.'
+  status.textContent='Base atualizada nesta sessão. As cinco sugestões foram recalculadas. O estudo abaixo permanece fixo.'
  }catch{status.textContent='Não foi possível atualizar. Mantivemos o período indicado acima.'}
  finally{el('renew').disabled=false}
 }

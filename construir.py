@@ -20,10 +20,10 @@ for a,b in [
 lf=lf.replace('25º a 75º percentil','quartis das metades inferior e superior')
 def recent(src,game,file,maxnum,size):
  data=[]
- for row in read(file).splitlines()[:-51:-1]:
+ for row in read(file).splitlines()[:0:-1]:
   i,d,*nums=row.split(',')
   data.append([int(i),d,list(map(int,nums))])
- assert len(data)==50
+ assert len(data)>=1000
  card=read('sugestao.html').replace('CONFIG',json.dumps([game,maxnum,size,data]))
  return src.replace('</header>','</header>'+card)
 mega=recent(mega,'megasena','historico.csv',60,6)

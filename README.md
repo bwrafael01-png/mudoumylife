@@ -34,6 +34,8 @@ A base estática historico.csv veio de https://loteriascaixa-api.herokuapp.com/a
 
 Para reproduzir, use Python com NumPy 2 e SciPy. Execute `python analise.py` e depois `python montar.py`. O JSON contém medidas e valores p brutos na ordem do painel. Nos três modelos, o terceiro campo é a contagem de jogos com quatro ou mais acertos. A repetição média usa teste bilateral. Para entropia usamos a cauda inferior e para os demais testes a superior. A correção por 18 comparações ocorre na página. As simulações têm incerteza amostral, especialmente perto do limiar. O estudo é exploratório.
 
-## Sugestão recente
+## Cinco sugestões
 
-Cada aba oferece o botão Analisar histórico para obter os três jogos distintos com maior soma das frequências dos últimos 50 concursos, com desempate por aparição mais recente e menor número. O botão consulta a API da Caixa e atualiza somente essa janela durante a sessão. Se o navegador bloquear a consulta, o período exibido permanece válido apenas para o concurso indicado. O cálculo é independente dos filtros dos concursos especiais.
+Cada aba calcula cinco jogos distintos ao abrir. A seleção classifica dez métodos pela média de acertos desde o concurso 501 até o início da validação, excluindo os últimos 500 sorteios. A validação usa os 500 finais com atualização cronológica. Em cada etapa, apenas concursos anteriores entram nas previsões. A comparação aleatória usa uma semente fixa. Cada jogo indica a estratégia usada. A classificação histórica não altera a chance matemática.
+
+O botão de atualização consulta a Caixa e incorpora concursos novos na sessão. Se a conexão falhar, confira o período exibido. Para reconstruir o arquivo offline execute python construir.py.
