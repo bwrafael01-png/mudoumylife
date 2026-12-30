@@ -2,7 +2,7 @@ import numpy as np,json,re
 from pathlib import Path
 from scipy.stats import hypergeom
 from itertools import combinations
-html=Path('index.html').read_text()
+html=Path('base.html').read_text()
 special=json.loads(re.search(r'const editions=(.*)',html)[1])
 ids=np.array([i-1 for i,d,a in special])
 rows=Path('historico.csv').read_text().splitlines()[1:]

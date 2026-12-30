@@ -1,0 +1,150 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mega da Virada • Planejador</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4ef;color:#113c34;font:16px/1.5 system-ui}main{max-width:720px;margin:5vh auto;padding:14px}
+header,section{padding:clamp(16px,4vw,32px);border-radius:22px;background:white;margin-bottom:16px}
+header{background:radial-gradient(circle at 98% 0,#217960,transparent 55%),#073f36;color:white}
+small{letter-spacing:2px;color:#dbf99a;font-weight:bold}h1{margin:6px 0;font-size:clamp(27px,6vw,44px)}p{margin:6px 0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{font-weight:600;font-size:14px;min-width:0}
+input,button{width:100%;padding:12px;font:inherit;border:1px solid #bdd1c7;border-radius:11px}input{margin-top:6px;font-size:18px}
+button{background:#096248;color:white;font-weight:bold;cursor:pointer;border:none}button:hover{background:#064333}
+#info,form button{grid-column:1/-1}#info{background:#edf6de;padding:14px;border-radius:12px}b{display:block;font-size:19px}
+article{display:flex;align-items:center;justify-content:space-evenly;border-top:1px dashed #bed2cb;padding:12px 0}
+span{display:grid;place-items:center;border-radius:50%;width:clamp(31px,9vw,46px);aspect-ratio:1;background:#daf3dc;font-weight:bold}
+footer{font-size:14px;color:#45635b;padding:0 10px}h2{margin:0 0 14px}
+
+.wide{grid-column:1/-1}select{display:block;width:100%;padding:12px;border-radius:10px;font:inherit;background:white;color:inherit;border:1px solid #bdd1c7}
+summary,a{color:#07604a;font-weight:600;cursor:pointer}
+details,aside,figure{font-size:14px;margin:0}figure{text-align:center;padding-bottom:14px}
+#rank{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:10px 0}
+#rank div{background:#eff5ef;border-radius:6px;text-align:center;padding:5px}
+</style>
+<main><header><small>✦ &nbsp; PLANEJADOR DE JOGOS</small><h1>Mega da Virada</h1>
+<p>Defina seu limite e gere combinações diferentes de seis dezenas para o mesmo sorteio.</p></header><section id="study">
+<h2>O histórico ajuda a prever?</h2>
+<p>Em 2.599 testes, nenhuma das três estratégias superou o acaso de forma estatisticamente significativa após a correção pelos 18 testes.</p>
+<select id="sample" aria-label="Amostra do estudo" style="margin:16px 0"><option>Todos os 3.099 concursos</option><option>17 edições da Virada</option></select>
+<p id="scope"></p>
+<div id="scores"></div>
+<p>Referência aleatória de <strong>0,600 dezena por jogo</strong>. A média conta quantas das seis dezenas acertamos por concurso.</p>
+<details open><summary>Testes de aleatoriedade</summary><div id="checks"></div>
+<p>O valor p ajustado indica quão incomum é o resultado sob sorteios uniformes e independentes, considerando os 18 testes. Destacamos valores abaixo de 0,05. Um desvio não identifica sua causa nem garante previsão.</p></details>
+<details><summary>Como ler os testes e conferir os dados</summary>
+<p>Usamos 19.999 históricos simulados por amostra, com seis dezenas distintas por sorteio. O qui-quadrado mede a desigualdade das frequências e a entropia mede a diversidade das dezenas em bits. Os dois usam as mesmas contagens.</p>
+<p>Também avaliamos o maior número de aparições de uma dupla, a média de dezenas repetidas entre sorteios consecutivos, o maior desvio dessa média em relação a 0,6 nos intervalos de 1 a 10 sorteios e a soma dos quadrados das diferenças de contagens entre as duas metades do histórico. Na Virada, cada passo corresponde a uma edição.</p>
+<p>Para prever, usamos apenas os concursos anteriores, incluindo os regulares. Escolhemos as seis dezenas mais frequentes, as seis há mais tempo ausentes ou as seis com mais transições a partir das dezenas do concurso anterior. Desempate pela menor dezena. Esses modelos são avaliados separadamente do gerador ponderado abaixo.</p>
+<p>Comparamos o total de acertos à distribuição exata de jogos aleatórios. Aplicamos Bonferroni aos 18 valores p. Com apenas 17 edições, as médias da Virada oscilam muito.</p>
+<p>Base fixa até 15/12/2026 · <a href="https://loteriascaixa-api.herokuapp.com/api/megasena">Arquivo independente</a> · <a href="https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/3099">Caixa, concurso 3099</a></p></details></section>
+<style>
+#study details{margin-top:18px}#study summary{padding:8px 0}
+.line{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:10px 0;border-bottom:1px solid #dae6dd;font-size:14px;font-variant-numeric:tabular-nums}
+.line em{min-width:55px;text-align:right;font-style:normal}
+.signal{background:#fff2c7;color:#683d00}
+</style>
+<script>
+const study=[[[85.69022265246853, 0.00375], [5.903534076135406, 0.0029], [43.0, 0.93955], [0.5810200129115558, 0.1331], [0.025161707632600283, 0.37305], [22628.0, 0.03765]], [[45.05882352941177, 0.83175], [5.535040356987725, 0.8509], [3.0, 0.4702], [0.5, 0.7249], [0.17142857142857143, 0.99695], [90.0, 0.55545]], [[[0.599461331281262, 0.5199156387254888, 0], [0.5729126587148904, 0.9765617036674977, 1], [0.605232781839169, 0.35637146106870454, 1]], [[0.9411764705882353, 0.039265011765588526, 0], [0.5294117647058824, 0.7124364115276779, 0], [0.6470588235294118, 0.4437886431327642, 0]]]]
+function refreshStudy(){
+ const k=document.querySelector('#sample').selectedIndex
+ const fmt=x=>x.toFixed(4).replace('.',',')
+ const line=(a,b,c,flag=false)=>`<div class="line ${flag?'signal':''}"><div>${a}</div><em>${b}</em><em>${c}</em></div>`
+ const table=(rows,names,title)=>line('Indicador',title,'p ajust.')+rows.map(([v,p],i)=>line(names[i],fmt(v),fmt(Math.min(1,p*18)),p*18<.05)).join('')
+ document.querySelector('#scope').textContent=k?'Previsões para as 17 edições de 2009 a 2025. Elas também fazem parte da amostra geral.':'Previsões do concurso 501 ao 3099, um jogo por método em cada sorteio.'
+ document.querySelector('#scores').innerHTML=table(study[2][k],['Mais frequentes','Mais atrasadas','Transições (Markov)'],'Média')
+ document.querySelector('#checks').innerHTML=table(study[k],['Qui-quadrado','Entropia','Dupla mais comum','Repetição média','Ciclos de 1 a 10','Mudança entre períodos'],'Medida')
+}
+document.querySelector('#sample').onchange=refreshStudy
+refreshStudy()
+</script>
+<section><form>
+<label class="wide">Método de seleção<select id="mode"><option value="stats">Estatístico · Mega da Virada</option><option value="random">Aleatório · chances iguais na geração</option></select></label>
+<aside class="wide" id="method"></aside>
+<details class="wide"><summary>Frequência das 60 dezenas e resultados da Caixa</summary>
+<p>Dezena × número de aparições em 17 edições</p><div id="rank"></div><div id="historyRows"></div></details>
+<label>Limite (R$)<input id="budget" inputmode="decimal" value="6,00"></label>
+<label>Preço por jogo (R$)<input id="price" inputmode="decimal" value="6,00"></label>
+<div id="info" aria-live="polite"></div><button>Gerar jogos</button></form></section>
+<section id="results" hidden><h2>Seus jogos</h2><div id="games"></div><button id="save">Baixar lista em TXT</button></section>
+<footer><p>Confira o preço na Caixa. Cada combinação tem chance de 1 em 50.063.860. Repetir o mesmo jogo no concurso não aumenta a chance de acertar a sena.</p>
+<p>O simulador não registra apostas. Apenas para maiores de 18 anos. Jogue com responsabilidade.</p></footer></main>
+<script>
+const get=id=>document.getElementById(id),form=document.querySelector('form')
+
+const editions=[[1140, "31/12/2009", [10, 27, 40, 46, 49, 58]], [1245, "31/12/2010", [2, 10, 34, 37, 43, 50]], [1350, "31/12/2011", [3, 4, 29, 36, 45, 55]], [1455, "31/12/2012", [14, 32, 33, 36, 41, 52]], [1560, "31/12/2013", [20, 30, 36, 38, 47, 53]], [1665, "31/12/2014", [1, 5, 11, 16, 20, 56]], [1775, "31/12/2015", [2, 18, 31, 42, 51, 56]], [1890, "31/12/2016", [5, 11, 22, 24, 51, 53]], [2000, "31/12/2017", [3, 6, 10, 17, 34, 37]], [2110, "31/12/2018", [5, 10, 12, 18, 25, 33]], [2220, "31/12/2019", [3, 35, 38, 40, 57, 58]], [2330, "31/12/2020", [17, 20, 22, 35, 41, 42]], [2440, "31/12/2021", [12, 15, 23, 32, 33, 46]], [2550, "31/12/2022", [4, 5, 10, 34, 58, 59]], [2670, "31/12/2023", [21, 24, 33, 41, 48, 56]], [2810, "31/12/2024", [1, 17, 19, 29, 50, 57]], [2955, "01/01/2026", [9, 13, 21, 32, 33, 59]]]
+const pad=x=>String(x).padStart(2,'0')
+const freq=Array(61).fill(0)
+const sum=a=>a.reduce((v,x)=>v+x,0)
+const evens=a=>a.filter(x=>x%2===0).length
+const pool=Array.from({length:60},(_,i)=>i+1)
+get('historyRows').innerHTML=editions.map(([id,date,a],i)=>{
+ a.forEach(x=>freq[x]++)
+ return `<p><a href="https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${id}" target="_blank" rel="noopener" title="Apuração em ${date}">${2009+i} · nº ${id}</a> — ${a.map(pad).join(' ')}</p>`
+}).reverse().join('')
+get('rank').innerHTML=[...pool].sort((a,b)=>freq[b]-freq[a]).map(x=>`<div><strong>${pad(x)}</strong> × ${freq[x]}</div>`).join('')
+function middle(fn){
+ const sorted=editions.map(row=>fn(row[2])).sort((a,b)=>a-b)
+ return [sorted[4],sorted[12]]
+}
+const [lo,hi]=middle(sum),[minEven,maxEven]=middle(evens)
+const statistical=()=>get('mode').value==='stats'
+function weighted(){
+ const available=[...pool],a=[],buf=crypto.getRandomValues(new Uint32Array(6))
+ let total=60+6*editions.length
+ for(const r of buf){
+  let point=r/4294967296*total
+  const i=available.findIndex(x=>(point-=1+freq[x])<0)
+  const x=available.splice(i,1)[0]
+  a.push(x)
+  total-=1+freq[x]
+ }
+ if(sum(a)<lo||sum(a)>hi||evens(a)<minEven||evens(a)>maxEven)return null
+ return a.sort((a,b)=>a-b).map(pad).join(' ')
+}
+function cents(id){
+ const s=get(id).value.trim()
+ return /^\d{1,8}([.,]\d{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):0
+}
+const money=v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+function update(){
+ get('method').textContent=statistical()?
+ `Nas 17 edições de 2009 a 2025, cada aparição acrescenta 1 ao peso inicial de 1 da dezena. O gerador aceita jogos com ${minEven} a ${maxEven} pares e soma entre ${lo} e ${hi}, faixas centrais do histórico (25º a 75º percentil). Isso não aumenta a chance de acerto. A edição de 2025 foi sorteada em 01/01/2026.`:
+ 'Todas as dezenas disponíveis têm o mesmo peso. Sem filtros de soma ou paridade.' 
+ get('results').hidden=true
+ const budget=cents('budget'),price=cents('price'),n=Math.floor(budget/price)
+ const error=!budget||!price?'Informe valores positivos, como 6,00.':!n?'O limite não cobre um jogo.':n>10000?'O simulador aceita até 10.000 jogos por lista.':''
+ form.querySelector('button').disabled=!!error
+ get('info').innerHTML=error||`<b>${n===1?'1 jogo':n+' jogos'} · ${money(n*price)}</b>Sobra de ${money(budget-n*price)}<br>Chance de sena ≈ 1 em ${Math.round(50063860/n).toLocaleString('pt-BR')}`
+ return error?0:n
+}
+function draw(){
+ const numbers=new Set(),buf=new Uint32Array(1)
+ while(numbers.size<6){
+ const x=crypto.getRandomValues(buf)[0]
+ if(x<4294967280)numbers.add(x%60+1)
+ }
+ return [...numbers].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(' ')
+}
+form.oninput=update
+form.onsubmit=e=>{
+ e.preventDefault()
+ const n=update(),rows=new Set()
+ if(!n)return
+ while(rows.size<n){
+ const row=statistical()?weighted():draw()
+ if(row)rows.add(row)
+ }
+ const list=[...rows]
+ get('games').innerHTML=list.map(row=>{
+ const a=row.split(' ').map(Number)
+ return `<figure><article><span>${row.split(' ').join('</span><span>')}</span></article>Soma ${sum(a)} · Pares ${evens(a)} · Ímpares ${6-evens(a)}${statistical()?'<br>Aparições na mesma ordem · '+a.map(x=>freq[x]).join(' / '):''}</figure>`
+ }).join('')
+ get('results').hidden=false
+ get('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([list.join('\r\n')],{type:'text/plain'}))
+ a.download='meus-jogos.txt'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+}
+update()
+</script></html>

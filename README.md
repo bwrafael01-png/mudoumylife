@@ -1,4 +1,16 @@
-# Mega da Virada
+# Planejador de Mega-Sena e Lotofácil
+
+Abra index.html no navegador e alterne entre os jogos no topo. Os dados são estáticos. Cada aba mantém sua lista enquanto a página estiver aberta.
+
+## Lotofácil
+
+A base lotofacil.csv vem de https://loteriascaixa-api.herokuapp.com/api/lotofacil até 29/12/2026. Os 3.246 primeiros resultados coincidem com os conjuntos em https://raw.githubusercontent.com/guilhermeasn/loteria.json/master/data/lotofacil.json. As dezenas dos 15 concursos da Independência e do 3866 foram conferidas na API da Caixa.
+
+O gerador ponderado usa as 15 edições especiais. A soma fica entre 186 e 204, com 7 a 9 pares. Os limites são as medianas de cada metade sem a mediana geral. A chance de 15 acertos com N jogos distintos é N / 3.268.760. Verifique o preço antes de usar.
+
+Para recalcular lf.json, execute python estudo_lf.py com NumPy 2 e SciPy. O terceiro campo das estratégias conta jogos com pelo menos 11 acertos. A correção de Bonferroni considera 18 testes por modalidade. Para reconstruir index.html com ambas as abas após recalcular qualquer estudo, execute python construir.py. O arquivo base.html contém o modelo da Mega-Sena que montar.py atualiza.
+
+## Mega da Virada
 
 Planejador de apostas simples que funciona no navegador, sem instalação ou envio de dados.
 
