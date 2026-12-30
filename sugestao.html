@@ -1,7 +1,9 @@
 <section id="recent">
 <b style="font-size:13px;letter-spacing:1px">ANÁLISE DE 10 ESTRATÉGIAS</b>
 <h2 id="next"></h2>
-<aside id="windowInfo"></aside>
+<div style="background:#f1f5f3;border-radius:12px;padding:12px">
+<aside id="notice" role="status" style="font-weight:bold"></aside>
+<aside id="windowInfo"></aside><aside id="checked"></aside></div>
 <p>Cinco jogos distintos, um por estratégia. Todas as combinações simples têm a mesma chance em um sorteio justo.</p>
 <button id="analyse">Analisar histórico</button>
 <div id="choices" aria-live="polite"></div>
@@ -13,7 +15,7 @@
 <p>A média combinada atribui o mesmo peso às taxas de cada período e do histórico completo. Transições contam quais dezenas saíram depois das dezenas do concurso anterior. Atraso prioriza as ausentes há mais tempo. O resultado aleatório usa uma simulação com semente fixa.</p>
 </details>
 <details><summary>Consultar os últimos 50 concursos</summary><div id="draws" style="max-height:220px;overflow:auto"></div></details>
-<button style="margin-top:12px" id="renew">Atualizar pela Caixa</button><aside id="notice" role="status">Base salva no arquivo. Confira o concurso antes de usar.</aside>
+<button style="margin-top:12px" id="renew">Atualizar pela Caixa</button>
 </section>
 <script>
 (()=>{
@@ -25,11 +27,11 @@ let rows=initial
 function show(data){
  const [end,date]=data[0]
  data.forEach(([id,d,a],i)=>{
-  if(id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=>!Number.isInteger(n)||n<1||n>max))throw Error()
+  if(!Number.isInteger(id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(d)||id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=>!Number.isInteger(n)||n<1||n>max))throw Error()
  })
  rows=data
  el('next').textContent='5 jogos para o concurso '+(end+1)
- el('windowInfo').textContent='Base de '+end+' concursos até '+date
+ el('windowInfo').textContent='Último concurso na base · '+end+' em '+date
  el('draws').innerHTML=data.slice(0,50).map(([id,d,a])=>'<p><a target="_blank" rel="noopener" href="'+api+'/'+id+'">'+id+'</a> · '+d+' · '+a.map(fmt).join(' ')+'</p>').join('')
  analyse()
 }
@@ -93,17 +95,30 @@ function analyse(){
  el('metrics').innerHTML=[...models,baseline].map(m=>`<div style="border-top:1px solid #ccc;padding:9px 0"><strong>${m.name}</strong><br>Seleção ${dec(m.train/(cut-500))} · Validação ${dec(m.test/500)}<br>${m.hits.map((v,i)=>i>=(size===6?4:11)?i+' acertos: '+v:'').filter(Boolean).join(' · ')}</div>`).join('')
 }
 el('analyse').onclick=analyse
-show(rows)
+const key='loterias.v1.'+game
+let checked=0
+function report(message,color){
+ el('notice').textContent=message
+ el('notice').style.color=color
+ el('checked').textContent='Última verificação com sucesso · '+(checked?new Date(checked).toLocaleString('pt-BR'):'pendente')
+}
+try{
+ const cache=JSON.parse(localStorage.getItem(key))
+ if(cache && Array.isArray(cache.extra) && Number.isFinite(cache.time)){
+  show(cache.extra.concat(initial.slice(1)))
+  checked=cache.time
+ }
+}catch{}
+if(!checked)show(initial)
 async function read(id){
  const response=await fetch(api+(id?'/'+id:''),{cache:'no-store',signal:AbortSignal.timeout(10000)})
  const r=await response.json()
  if(!response.ok||!Number.isInteger(r.numero)||(id&&r.numero!==id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(r.dataApuracao))throw Error()
  return [r.numero,r.dataApuracao,r.listaDezenas.map(Number)]
 }
-el('renew').onclick=async()=>{
- const status=el('notice')
+async function refresh(){
  el('renew').disabled=true
- status.textContent='Consultando a Caixa…'
+ report('Consultando a Caixa…','#435662')
  try{
   const latest=await read()
   if(latest[0]<rows[0][0])throw Error()
@@ -112,10 +127,20 @@ el('renew').onclick=async()=>{
    const id=latest[0]-i
    fresh.push(rows[rows[0][0]-id]||await read(id))
   }
-  show(fresh)
-  status.textContent='Base atualizada nesta sessão. As cinco sugestões foram recalculadas. O estudo abaixo permanece fixo.'
- }catch{status.textContent='Não foi possível atualizar. Mantivemos o período indicado acima.'}
- finally{el('renew').disabled=false}
+  if(JSON.stringify(latest)!==JSON.stringify(rows[0]))show(fresh)
+  checked=Date.now()
+  try{
+   const extra=rows.slice(0,rows.length-initial.length+1)
+   localStorage.setItem(key,JSON.stringify({time:checked,extra}))
+   report('● Histórico atualizado pela Caixa','#096248')
+  }catch{
+   report('Atualizado apenas nesta sessão. O navegador não permitiu salvar.','#855000')
+  }
+ }catch{
+  report('Não foi possível confirmar novos resultados. Exibindo a última base disponível.','#855000')
+ }finally{el('renew').disabled=false}
 }
+el('renew').onclick=refresh
+refresh()
 })()
 </script>

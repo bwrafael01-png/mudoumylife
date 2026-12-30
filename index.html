@@ -29,7 +29,9 @@ details,aside,figure{font-size:14px;margin:0}figure{text-align:center;padding-bo
 &lt;p&gt;Defina seu limite e gere combinações diferentes de seis dezenas para o mesmo sorteio.&lt;/p&gt;&lt;/header&gt;&lt;section id=&quot;recent&quot;&gt;
 &lt;b style=&quot;font-size:13px;letter-spacing:1px&quot;&gt;ANÁLISE DE 10 ESTRATÉGIAS&lt;/b&gt;
 &lt;h2 id=&quot;next&quot;&gt;&lt;/h2&gt;
-&lt;aside id=&quot;windowInfo&quot;&gt;&lt;/aside&gt;
+&lt;div style=&quot;background:#f1f5f3;border-radius:12px;padding:12px&quot;&gt;
+&lt;aside id=&quot;notice&quot; role=&quot;status&quot; style=&quot;font-weight:bold&quot;&gt;&lt;/aside&gt;
+&lt;aside id=&quot;windowInfo&quot;&gt;&lt;/aside&gt;&lt;aside id=&quot;checked&quot;&gt;&lt;/aside&gt;&lt;/div&gt;
 &lt;p&gt;Cinco jogos distintos, um por estratégia. Todas as combinações simples têm a mesma chance em um sorteio justo.&lt;/p&gt;
 &lt;button id=&quot;analyse&quot;&gt;Analisar histórico&lt;/button&gt;
 &lt;div id=&quot;choices&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
@@ -41,7 +43,7 @@ details,aside,figure{font-size:14px;margin:0}figure{text-align:center;padding-bo
 &lt;p&gt;A média combinada atribui o mesmo peso às taxas de cada período e do histórico completo. Transições contam quais dezenas saíram depois das dezenas do concurso anterior. Atraso prioriza as ausentes há mais tempo. O resultado aleatório usa uma simulação com semente fixa.&lt;/p&gt;
 &lt;/details&gt;
 &lt;details&gt;&lt;summary&gt;Consultar os últimos 50 concursos&lt;/summary&gt;&lt;div id=&quot;draws&quot; style=&quot;max-height:220px;overflow:auto&quot;&gt;&lt;/div&gt;&lt;/details&gt;
-&lt;button style=&quot;margin-top:12px&quot; id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;&lt;aside id=&quot;notice&quot; role=&quot;status&quot;&gt;Base salva no arquivo. Confira o concurso antes de usar.&lt;/aside&gt;
+&lt;button style=&quot;margin-top:12px&quot; id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;
 &lt;/section&gt;
 &lt;script&gt;
 (()=&gt;{
@@ -53,11 +55,11 @@ let rows=initial
 function show(data){
  const [end,date]=data[0]
  data.forEach(([id,d,a],i)=&gt;{
-  if(id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=&gt;!Number.isInteger(n)||n&lt;1||n&gt;max))throw Error()
+  if(!Number.isInteger(id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(d)||id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=&gt;!Number.isInteger(n)||n&lt;1||n&gt;max))throw Error()
  })
  rows=data
  el(&#x27;next&#x27;).textContent=&#x27;5 jogos para o concurso &#x27;+(end+1)
- el(&#x27;windowInfo&#x27;).textContent=&#x27;Base de &#x27;+end+&#x27; concursos até &#x27;+date
+ el(&#x27;windowInfo&#x27;).textContent=&#x27;Último concurso na base · &#x27;+end+&#x27; em &#x27;+date
  el(&#x27;draws&#x27;).innerHTML=data.slice(0,50).map(([id,d,a])=&gt;&#x27;&lt;p&gt;&lt;a target=&quot;_blank&quot; rel=&quot;noopener&quot; href=&quot;&#x27;+api+&#x27;/&#x27;+id+&#x27;&quot;&gt;&#x27;+id+&#x27;&lt;/a&gt; · &#x27;+d+&#x27; · &#x27;+a.map(fmt).join(&#x27; &#x27;)+&#x27;&lt;/p&gt;&#x27;).join(&#x27;&#x27;)
  analyse()
 }
@@ -121,17 +123,30 @@ function analyse(){
  el(&#x27;metrics&#x27;).innerHTML=[...models,baseline].map(m=&gt;`&lt;div style=&quot;border-top:1px solid #ccc;padding:9px 0&quot;&gt;&lt;strong&gt;${m.name}&lt;/strong&gt;&lt;br&gt;Seleção ${dec(m.train/(cut-500))} · Validação ${dec(m.test/500)}&lt;br&gt;${m.hits.map((v,i)=&gt;i&gt;=(size===6?4:11)?i+&#x27; acertos: &#x27;+v:&#x27;&#x27;).filter(Boolean).join(&#x27; · &#x27;)}&lt;/div&gt;`).join(&#x27;&#x27;)
 }
 el(&#x27;analyse&#x27;).onclick=analyse
-show(rows)
+const key=&#x27;loterias.v1.&#x27;+game
+let checked=0
+function report(message,color){
+ el(&#x27;notice&#x27;).textContent=message
+ el(&#x27;notice&#x27;).style.color=color
+ el(&#x27;checked&#x27;).textContent=&#x27;Última verificação com sucesso · &#x27;+(checked?new Date(checked).toLocaleString(&#x27;pt-BR&#x27;):&#x27;pendente&#x27;)
+}
+try{
+ const cache=JSON.parse(localStorage.getItem(key))
+ if(cache &amp;&amp; Array.isArray(cache.extra) &amp;&amp; Number.isFinite(cache.time)){
+  show(cache.extra.concat(initial.slice(1)))
+  checked=cache.time
+ }
+}catch{}
+if(!checked)show(initial)
 async function read(id){
  const response=await fetch(api+(id?&#x27;/&#x27;+id:&#x27;&#x27;),{cache:&#x27;no-store&#x27;,signal:AbortSignal.timeout(10000)})
  const r=await response.json()
  if(!response.ok||!Number.isInteger(r.numero)||(id&amp;&amp;r.numero!==id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(r.dataApuracao))throw Error()
  return [r.numero,r.dataApuracao,r.listaDezenas.map(Number)]
 }
-el(&#x27;renew&#x27;).onclick=async()=&gt;{
- const status=el(&#x27;notice&#x27;)
+async function refresh(){
  el(&#x27;renew&#x27;).disabled=true
- status.textContent=&#x27;Consultando a Caixa…&#x27;
+ report(&#x27;Consultando a Caixa…&#x27;,&#x27;#435662&#x27;)
  try{
   const latest=await read()
   if(latest[0]&lt;rows[0][0])throw Error()
@@ -140,11 +155,21 @@ el(&#x27;renew&#x27;).onclick=async()=&gt;{
    const id=latest[0]-i
    fresh.push(rows[rows[0][0]-id]||await read(id))
   }
-  show(fresh)
-  status.textContent=&#x27;Base atualizada nesta sessão. As cinco sugestões foram recalculadas. O estudo abaixo permanece fixo.&#x27;
- }catch{status.textContent=&#x27;Não foi possível atualizar. Mantivemos o período indicado acima.&#x27;}
- finally{el(&#x27;renew&#x27;).disabled=false}
+  if(JSON.stringify(latest)!==JSON.stringify(rows[0]))show(fresh)
+  checked=Date.now()
+  try{
+   const extra=rows.slice(0,rows.length-initial.length+1)
+   localStorage.setItem(key,JSON.stringify({time:checked,extra}))
+   report(&#x27;● Histórico atualizado pela Caixa&#x27;,&#x27;#096248&#x27;)
+  }catch{
+   report(&#x27;Atualizado apenas nesta sessão. O navegador não permitiu salvar.&#x27;,&#x27;#855000&#x27;)
+  }
+ }catch{
+  report(&#x27;Não foi possível confirmar novos resultados. Exibindo a última base disponível.&#x27;,&#x27;#855000&#x27;)
+ }finally{el(&#x27;renew&#x27;).disabled=false}
 }
+el(&#x27;renew&#x27;).onclick=refresh
+refresh()
 })()
 &lt;/script&gt;
 &lt;section id=&quot;study&quot;&gt;
@@ -300,7 +325,9 @@ article{display:grid;grid-template-columns:repeat(5,auto);gap:6px}header{backgro
 &lt;p&gt;Defina seu limite e gere combinações diferentes de quinze dezenas para o mesmo sorteio.&lt;/p&gt;&lt;/header&gt;&lt;section id=&quot;recent&quot;&gt;
 &lt;b style=&quot;font-size:13px;letter-spacing:1px&quot;&gt;ANÁLISE DE 10 ESTRATÉGIAS&lt;/b&gt;
 &lt;h2 id=&quot;next&quot;&gt;&lt;/h2&gt;
-&lt;aside id=&quot;windowInfo&quot;&gt;&lt;/aside&gt;
+&lt;div style=&quot;background:#f1f5f3;border-radius:12px;padding:12px&quot;&gt;
+&lt;aside id=&quot;notice&quot; role=&quot;status&quot; style=&quot;font-weight:bold&quot;&gt;&lt;/aside&gt;
+&lt;aside id=&quot;windowInfo&quot;&gt;&lt;/aside&gt;&lt;aside id=&quot;checked&quot;&gt;&lt;/aside&gt;&lt;/div&gt;
 &lt;p&gt;Cinco jogos distintos, um por estratégia. Todas as combinações simples têm a mesma chance em um sorteio justo.&lt;/p&gt;
 &lt;button id=&quot;analyse&quot;&gt;Analisar histórico&lt;/button&gt;
 &lt;div id=&quot;choices&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
@@ -312,7 +339,7 @@ article{display:grid;grid-template-columns:repeat(5,auto);gap:6px}header{backgro
 &lt;p&gt;A média combinada atribui o mesmo peso às taxas de cada período e do histórico completo. Transições contam quais dezenas saíram depois das dezenas do concurso anterior. Atraso prioriza as ausentes há mais tempo. O resultado aleatório usa uma simulação com semente fixa.&lt;/p&gt;
 &lt;/details&gt;
 &lt;details&gt;&lt;summary&gt;Consultar os últimos 50 concursos&lt;/summary&gt;&lt;div id=&quot;draws&quot; style=&quot;max-height:220px;overflow:auto&quot;&gt;&lt;/div&gt;&lt;/details&gt;
-&lt;button style=&quot;margin-top:12px&quot; id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;&lt;aside id=&quot;notice&quot; role=&quot;status&quot;&gt;Base salva no arquivo. Confira o concurso antes de usar.&lt;/aside&gt;
+&lt;button style=&quot;margin-top:12px&quot; id=&quot;renew&quot;&gt;Atualizar pela Caixa&lt;/button&gt;
 &lt;/section&gt;
 &lt;script&gt;
 (()=&gt;{
@@ -324,11 +351,11 @@ let rows=initial
 function show(data){
  const [end,date]=data[0]
  data.forEach(([id,d,a],i)=&gt;{
-  if(id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=&gt;!Number.isInteger(n)||n&lt;1||n&gt;max))throw Error()
+  if(!Number.isInteger(id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(d)||id!==end-i||a.length!==size||new Set(a).size!==size||a.some(n=&gt;!Number.isInteger(n)||n&lt;1||n&gt;max))throw Error()
  })
  rows=data
  el(&#x27;next&#x27;).textContent=&#x27;5 jogos para o concurso &#x27;+(end+1)
- el(&#x27;windowInfo&#x27;).textContent=&#x27;Base de &#x27;+end+&#x27; concursos até &#x27;+date
+ el(&#x27;windowInfo&#x27;).textContent=&#x27;Último concurso na base · &#x27;+end+&#x27; em &#x27;+date
  el(&#x27;draws&#x27;).innerHTML=data.slice(0,50).map(([id,d,a])=&gt;&#x27;&lt;p&gt;&lt;a target=&quot;_blank&quot; rel=&quot;noopener&quot; href=&quot;&#x27;+api+&#x27;/&#x27;+id+&#x27;&quot;&gt;&#x27;+id+&#x27;&lt;/a&gt; · &#x27;+d+&#x27; · &#x27;+a.map(fmt).join(&#x27; &#x27;)+&#x27;&lt;/p&gt;&#x27;).join(&#x27;&#x27;)
  analyse()
 }
@@ -392,17 +419,30 @@ function analyse(){
  el(&#x27;metrics&#x27;).innerHTML=[...models,baseline].map(m=&gt;`&lt;div style=&quot;border-top:1px solid #ccc;padding:9px 0&quot;&gt;&lt;strong&gt;${m.name}&lt;/strong&gt;&lt;br&gt;Seleção ${dec(m.train/(cut-500))} · Validação ${dec(m.test/500)}&lt;br&gt;${m.hits.map((v,i)=&gt;i&gt;=(size===6?4:11)?i+&#x27; acertos: &#x27;+v:&#x27;&#x27;).filter(Boolean).join(&#x27; · &#x27;)}&lt;/div&gt;`).join(&#x27;&#x27;)
 }
 el(&#x27;analyse&#x27;).onclick=analyse
-show(rows)
+const key=&#x27;loterias.v1.&#x27;+game
+let checked=0
+function report(message,color){
+ el(&#x27;notice&#x27;).textContent=message
+ el(&#x27;notice&#x27;).style.color=color
+ el(&#x27;checked&#x27;).textContent=&#x27;Última verificação com sucesso · &#x27;+(checked?new Date(checked).toLocaleString(&#x27;pt-BR&#x27;):&#x27;pendente&#x27;)
+}
+try{
+ const cache=JSON.parse(localStorage.getItem(key))
+ if(cache &amp;&amp; Array.isArray(cache.extra) &amp;&amp; Number.isFinite(cache.time)){
+  show(cache.extra.concat(initial.slice(1)))
+  checked=cache.time
+ }
+}catch{}
+if(!checked)show(initial)
 async function read(id){
  const response=await fetch(api+(id?&#x27;/&#x27;+id:&#x27;&#x27;),{cache:&#x27;no-store&#x27;,signal:AbortSignal.timeout(10000)})
  const r=await response.json()
  if(!response.ok||!Number.isInteger(r.numero)||(id&amp;&amp;r.numero!==id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(r.dataApuracao))throw Error()
  return [r.numero,r.dataApuracao,r.listaDezenas.map(Number)]
 }
-el(&#x27;renew&#x27;).onclick=async()=&gt;{
- const status=el(&#x27;notice&#x27;)
+async function refresh(){
  el(&#x27;renew&#x27;).disabled=true
- status.textContent=&#x27;Consultando a Caixa…&#x27;
+ report(&#x27;Consultando a Caixa…&#x27;,&#x27;#435662&#x27;)
  try{
   const latest=await read()
   if(latest[0]&lt;rows[0][0])throw Error()
@@ -411,11 +451,21 @@ el(&#x27;renew&#x27;).onclick=async()=&gt;{
    const id=latest[0]-i
    fresh.push(rows[rows[0][0]-id]||await read(id))
   }
-  show(fresh)
-  status.textContent=&#x27;Base atualizada nesta sessão. As cinco sugestões foram recalculadas. O estudo abaixo permanece fixo.&#x27;
- }catch{status.textContent=&#x27;Não foi possível atualizar. Mantivemos o período indicado acima.&#x27;}
- finally{el(&#x27;renew&#x27;).disabled=false}
+  if(JSON.stringify(latest)!==JSON.stringify(rows[0]))show(fresh)
+  checked=Date.now()
+  try{
+   const extra=rows.slice(0,rows.length-initial.length+1)
+   localStorage.setItem(key,JSON.stringify({time:checked,extra}))
+   report(&#x27;● Histórico atualizado pela Caixa&#x27;,&#x27;#096248&#x27;)
+  }catch{
+   report(&#x27;Atualizado apenas nesta sessão. O navegador não permitiu salvar.&#x27;,&#x27;#855000&#x27;)
+  }
+ }catch{
+  report(&#x27;Não foi possível confirmar novos resultados. Exibindo a última base disponível.&#x27;,&#x27;#855000&#x27;)
+ }finally{el(&#x27;renew&#x27;).disabled=false}
 }
+el(&#x27;renew&#x27;).onclick=refresh
+refresh()
 })()
 &lt;/script&gt;
 &lt;section id=&quot;study&quot;&gt;
