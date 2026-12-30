@@ -1,0 +1,64 @@
+<section id="recent">
+<b style="letter-spacing:1px;font-size:13px">ÚLTIMOS 50 CONCURSOS</b>
+<h2 id="next"></h2>
+<article id="pick"></article>
+<p id="windowInfo"></p>
+<p>Selecionamos as dezenas mais frequentes. Em empate, prevalece a aparição mais recente e depois a menor dezena. Todas as combinações têm a mesma chance no próximo sorteio.</p>
+<details style="margin:14px 0"><summary>Ver frequência e concursos usados</summary>
+<p>Dezena × aparições em 50 sorteios. As selecionadas aparecem em negrito.</p>
+<div id="counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px"></div>
+<div id="draws" style="max-height:220px;overflow:auto"></div></details>
+<button id="renew">Atualizar pela Caixa</button><aside id="notice" role="status">Dados salvos no arquivo. Atualize antes de usar.</aside>
+</section>
+<script>
+(()=>{
+const [game,max,size,initial]=CONFIG
+const el=id=>document.getElementById(id)
+const api='https://servicebus2.caixa.gov.br/portaldeloterias/api/'+game
+const fmt=n=>String(n).padStart(2,'0')
+let rows=initial
+function show(data){
+ const [end,date]=data[0]
+ const rank=Array.from({length:max},(_,i)=>({n:i+1,count:0,last:50}))
+ data.forEach(([id,d,nums],i)=>{
+  if(id!==end-i||nums.length!==size||new Set(nums).size!==size)throw Error()
+  for(const n of nums){
+   rank[n-1].count++
+   rank[n-1].last=Math.min(rank[n-1].last,i)
+  }
+ })
+ rank.sort((a,b)=>b.count-a.count||a.last-b.last||a.n-b.n)
+ const pick=rank.slice(0,size).map(x=>x.n).sort((a,b)=>a-b)
+ el('next').textContent='Sugestão para o concurso '+(end+1)
+ el('pick').innerHTML=pick.map(n=>'<span>'+fmt(n)+'</span>').join('')
+ el('windowInfo').textContent='Concursos '+(end-49)+' a '+end+' · '+data[49][1]+' a '+date
+ el('counts').innerHTML=rank.map(({n,count},i)=>'<div style="font-weight:'+(i<size?750:400)+'">'+fmt(n)+' × '+count+'</div>').join('')
+ el('draws').innerHTML=data.map(([id,d,a])=>'<p><a target="_blank" rel="noopener" href="'+api+'/'+id+'">'+id+'</a> · '+d+' · '+a.map(fmt).join(' ')+'</p>').join('')
+ rows=data
+}
+show(rows)
+async function read(id){
+ const response=await fetch(api+(id?'/'+id:''),{cache:'no-store',signal:AbortSignal.timeout(10000)})
+ const r=await response.json()
+ if(!response.ok||!Number.isInteger(r.numero)||(id&&r.numero!==id)||!/^\d{2}\/\d{2}\/\d{4}$/.test(r.dataApuracao))throw Error()
+ return [r.numero,r.dataApuracao,r.listaDezenas.map(Number)]
+}
+el('renew').onclick=async()=>{
+ const status=el('notice')
+ el('renew').disabled=true
+ status.textContent='Consultando a Caixa…'
+ try{
+  const latest=await read()
+  if(latest[0]<rows[0][0])throw Error()
+  const fresh=[latest]
+  for(let i=1;i<50;i++){
+   const id=latest[0]-i
+   fresh.push(rows.find(r=>r[0]===id)||await read(id))
+  }
+  show(fresh)
+  status.textContent='Sugestão atualizada nesta sessão. O estudo histórico permanece fixo.'
+ }catch{status.textContent='Não foi possível atualizar. Mantivemos o período indicado acima.'}
+ finally{el('renew').disabled=false}
+}
+})()
+</script>

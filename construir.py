@@ -18,6 +18,16 @@ for a,b in [
 ('sorted[4],sorted[12]','sorted[3],sorted[11]')]:
  lf=lf.replace(a,b)
 lf=lf.replace('25º a 75º percentil','quartis das metades inferior e superior')
+def recent(src,game,file,maxnum,size):
+ data=[]
+ for row in read(file).splitlines()[:-51:-1]:
+  i,d,*nums=row.split(',')
+  data.append([int(i),d,list(map(int,nums))])
+ assert len(data)==50
+ card=read('sugestao.html').replace('CONFIG',json.dumps([game,maxnum,size,data]))
+ return src.replace('</header>','</header>'+card)
+mega=recent(mega,'megasena','historico.csv',60,6)
+lf=recent(lf,'lotofacil','lotofacil.csv',25,15)
 page="""<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mega-Sena e Lotofácil</title>
 <style>body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#eff4ef}
 nav{display:flex;gap:6px;width:min(92%,690px);margin:12px auto}

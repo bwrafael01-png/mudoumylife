@@ -33,3 +33,7 @@ O arquivo inclui os 17 concursos da Mega da Virada de 2009 a 2025, com links par
 A base estática historico.csv veio de https://loteriascaixa-api.herokuapp.com/api/megasena. Os primeiros 2.797 conjuntos de dezenas coincidem com https://raw.githubusercontent.com/guilhermeasn/loteria.json/master/data/megasena.json. As 17 Viradas coincidem com os resultados da Caixa incorporados à página. Não houve auditoria individual de todos os concursos na Caixa.
 
 Para reproduzir, use Python com NumPy 2 e SciPy. Execute `python analise.py` e depois `python montar.py`. O JSON contém medidas e valores p brutos na ordem do painel. Nos três modelos, o terceiro campo é a contagem de jogos com quatro ou mais acertos. A repetição média usa teste bilateral. Para entropia usamos a cauda inferior e para os demais testes a superior. A correção por 18 comparações ocorre na página. As simulações têm incerteza amostral, especialmente perto do limiar. O estudo é exploratório.
+
+## Sugestão recente
+
+Cada aba seleciona as dezenas mais frequentes dos últimos 50 concursos, com desempate por aparição mais recente e menor número. O botão consulta a API da Caixa e atualiza somente essa janela durante a sessão. Se o navegador bloquear a consulta, o período exibido permanece válido apenas para o concurso indicado. O cálculo é independente dos filtros dos concursos especiais.
