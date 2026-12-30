@@ -12,10 +12,20 @@ button{background:#096248;color:white;font-weight:bold;cursor:pointer;border:non
 article{display:flex;align-items:center;justify-content:space-evenly;border-top:1px dashed #bed2cb;padding:12px 0}
 span{display:grid;place-items:center;border-radius:50%;width:clamp(31px,9vw,46px);aspect-ratio:1;background:#daf3dc;font-weight:bold}
 footer{font-size:14px;color:#45635b;padding:0 10px}h2{margin:0 0 14px}
+
+.wide{grid-column:1/-1}select{display:block;width:100%;padding:12px;border-radius:10px;font:inherit;background:white;color:inherit;border:1px solid #bdd1c7}
+summary,a{color:#07604a;font-weight:600;cursor:pointer}
+details,aside,figure{font-size:14px;margin:0}figure{text-align:center;padding-bottom:14px}
+#rank{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:10px 0}
+#rank div{background:#eff5ef;border-radius:6px;text-align:center;padding:5px}
 </style>
 <main><header><small>✦ &nbsp; PLANEJADOR DE JOGOS</small><h1>Mega da Virada</h1>
 <p>Defina seu limite e gere combinações diferentes de seis dezenas para o mesmo sorteio.</p></header>
 <section><form>
+<label class="wide">Método de seleção<select id="mode"><option value="stats">Estatístico · Mega da Virada</option><option value="random">Aleatório · chances iguais na geração</option></select></label>
+<aside class="wide" id="method"></aside>
+<details class="wide"><summary>Frequência das 60 dezenas e resultados da Caixa</summary>
+<p>Dezena × número de aparições em 17 edições</p><div id="rank"></div><div id="historyRows"></div></details>
 <label>Limite (R$)<input id="budget" inputmode="decimal" value="6,00"></label>
 <label>Preço por jogo (R$)<input id="price" inputmode="decimal" value="6,00"></label>
 <div id="info" aria-live="polite"></div><button>Gerar jogos</button></form></section>
@@ -24,12 +34,46 @@ footer{font-size:14px;color:#45635b;padding:0 10px}h2{margin:0 0 14px}
 <p>O simulador não registra apostas. Apenas para maiores de 18 anos. Jogue com responsabilidade.</p></footer></main>
 <script>
 const get=id=>document.getElementById(id),form=document.querySelector('form')
+
+const editions=[[1140, "31/12/2009", [10, 27, 40, 46, 49, 58]], [1245, "31/12/2010", [2, 10, 34, 37, 43, 50]], [1350, "31/12/2011", [3, 4, 29, 36, 45, 55]], [1455, "31/12/2012", [14, 32, 33, 36, 41, 52]], [1560, "31/12/2013", [20, 30, 36, 38, 47, 53]], [1665, "31/12/2014", [1, 5, 11, 16, 20, 56]], [1775, "31/12/2015", [2, 18, 31, 42, 51, 56]], [1890, "31/12/2016", [5, 11, 22, 24, 51, 53]], [2000, "31/12/2017", [3, 6, 10, 17, 34, 37]], [2110, "31/12/2018", [5, 10, 12, 18, 25, 33]], [2220, "31/12/2019", [3, 35, 38, 40, 57, 58]], [2330, "31/12/2020", [17, 20, 22, 35, 41, 42]], [2440, "31/12/2021", [12, 15, 23, 32, 33, 46]], [2550, "31/12/2022", [4, 5, 10, 34, 58, 59]], [2670, "31/12/2023", [21, 24, 33, 41, 48, 56]], [2810, "31/12/2024", [1, 17, 19, 29, 50, 57]], [2955, "01/01/2026", [9, 13, 21, 32, 33, 59]]]
+const pad=x=>String(x).padStart(2,'0')
+const freq=Array(61).fill(0)
+const sum=a=>a.reduce((v,x)=>v+x,0)
+const evens=a=>a.filter(x=>x%2===0).length
+const pool=Array.from({length:60},(_,i)=>i+1)
+get('historyRows').innerHTML=editions.map(([id,date,a],i)=>{
+ a.forEach(x=>freq[x]++)
+ return `<p><a href="https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${id}" target="_blank" rel="noopener" title="Apuração em ${date}">${2009+i} · nº ${id}</a> — ${a.map(pad).join(' ')}</p>`
+}).reverse().join('')
+get('rank').innerHTML=[...pool].sort((a,b)=>freq[b]-freq[a]).map(x=>`<div><strong>${pad(x)}</strong> × ${freq[x]}</div>`).join('')
+function middle(fn){
+ const sorted=editions.map(row=>fn(row[2])).sort((a,b)=>a-b)
+ return [sorted[4],sorted[12]]
+}
+const [lo,hi]=middle(sum),[minEven,maxEven]=middle(evens)
+const statistical=()=>get('mode').value==='stats'
+function weighted(){
+ const available=[...pool],a=[],buf=crypto.getRandomValues(new Uint32Array(6))
+ let total=60+6*editions.length
+ for(const r of buf){
+  let point=r/4294967296*total
+  const i=available.findIndex(x=>(point-=1+freq[x])<0)
+  const x=available.splice(i,1)[0]
+  a.push(x)
+  total-=1+freq[x]
+ }
+ if(sum(a)<lo||sum(a)>hi||evens(a)<minEven||evens(a)>maxEven)return null
+ return a.sort((a,b)=>a-b).map(pad).join(' ')
+}
 function cents(id){
  const s=get(id).value.trim()
  return /^\d{1,8}([.,]\d{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):0
 }
 const money=v=>(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 function update(){
+ get('method').textContent=statistical()?
+ `Nas 17 edições de 2009 a 2025, cada aparição acrescenta 1 ao peso inicial de 1 da dezena. O gerador aceita jogos com ${minEven} a ${maxEven} pares e soma entre ${lo} e ${hi}, faixas centrais do histórico (25º a 75º percentil). Isso não aumenta a chance de acerto. A edição de 2025 foi sorteada em 01/01/2026.`:
+ 'Todas as dezenas disponíveis têm o mesmo peso. Sem filtros de soma ou paridade.' 
  get('results').hidden=true
  const budget=cents('budget'),price=cents('price'),n=Math.floor(budget/price)
  const error=!budget||!price?'Informe valores positivos, como 6,00.':!n?'O limite não cobre um jogo.':n>10000?'O simulador aceita até 10.000 jogos por lista.':''
@@ -50,9 +94,15 @@ form.onsubmit=e=>{
  e.preventDefault()
  const n=update(),rows=new Set()
  if(!n)return
- while(rows.size<n)rows.add(draw())
+ while(rows.size<n){
+ const row=statistical()?weighted():draw()
+ if(row)rows.add(row)
+ }
  const list=[...rows]
- get('games').innerHTML=list.map(row=>'<article><span>'+row.split(' ').join('</span><span>')+'</span></article>').join('')
+ get('games').innerHTML=list.map(row=>{
+ const a=row.split(' ').map(Number)
+ return `<figure><article><span>${row.split(' ').join('</span><span>')}</span></article>Soma ${sum(a)} · Pares ${evens(a)} · Ímpares ${6-evens(a)}${statistical()?'<br>Aparições na mesma ordem · '+a.map(x=>freq[x]).join(' / '):''}</figure>`
+ }).join('')
  get('results').hidden=false
  get('save').onclick=()=>{
  const a=document.createElement('a')

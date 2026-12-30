@@ -11,3 +11,7 @@ Cada lista contém até 10.000 jogos distintos. Uma nova geração substitui a l
 Para um único sorteio, a probabilidade de acertar a sena com N jogos simples diferentes é N / 50.063.860. O programa não prevê resultados nem registra apostas.
 
 Uso exclusivo para maiores de 18 anos. Jogue com responsabilidade.
+
+## Modo estatístico
+
+O arquivo inclui os 17 concursos da Mega da Virada de 2009 a 2025, com links para a API da Caixa. A base é fixa. Cada dezena disponível recebe peso igual a 1 mais o número de aparições. A seleção ocorre sem reposição dentro do jogo. O gerador mantém somas de 166 a 208 e 3 ou 4 dezenas pares, limites dados pelo primeiro e terceiro quartis de cada medida. Esses filtros reproduzem características passadas e não aumentam a probabilidade de acerto.
